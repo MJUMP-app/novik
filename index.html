@@ -511,7 +511,6 @@
     border-radius: 10px;
     line-height: 1.2;
   }
-  /* Экран переписки */
   .room-screen {
     background: var(--room-bg);
     color: #14161B;
@@ -715,6 +714,7 @@
     flex-shrink: 0;
     box-shadow: 0 4px 14px rgba(82, 130, 245, 0.35);
   }
+
   .sub-topbar {
     padding: calc(10px + var(--safe-top)) 16px 10px;
     display: flex;
@@ -1055,12 +1055,12 @@
 
     <div class="input-group" id="group-name" style="display: none;">
       <label>Имя и фамилия</label>
-      <input type="text" id="auth-name" class="input-field" placeholder="Например: Новик">
+      <input type="text" id="auth-name" class="input-field" placeholder="Например: Максим">
     </div>
 
     <div class="input-group">
       <label>Номер телефона</label>
-      <input type="tel" id="auth-phone" class="input-field" placeholder="+7 000 000-00-00">
+      <input type="tel" id="auth-phone" class="input-field" placeholder="+7 952 337-45-15">
     </div>
 
     <div class="input-group">
@@ -1178,8 +1178,8 @@
             </div>
           </div>
 
-          <div class="profile-title-name" id="ui-profile-name">NOVIK</div>
-          <div class="profile-sub-phone" id="ui-profile-phone">+7 900 000-00-00</div>
+          <div class="profile-title-name" id="ui-profile-name">MAKSIM</div>
+          <div class="profile-sub-phone" id="ui-profile-phone">+7 952 337-45-15</div>
         </div>
 
         <div class="settings-group">
@@ -1511,13 +1511,11 @@
   };
 
   function hasValidApi() {
-    return typeof API_URL === 'string' && API_URL.startsWith('https://google.com');
+    return typeof API_URL === 'string' && API_URL.startsWith('https://script.google.com/macros/s/AKfycbwvGybdK8kyS5xzvj5TEput-O3AXXDH0lUMnbBBTwUX5tuM8XZT-b6XcAEJyxhWAfmClg/exec');
   }
 
   window.addEventListener('DOMContentLoaded', () => {
     applyGlobalAppearance();
-    loadLocalSystemMessages();
-
     const savedSession = localStorage.getItem('novik_session_user');
     if (savedSession) {
       try {
@@ -1528,15 +1526,6 @@
       }
     }
   });
-
-  function loadLocalSystemMessages() {
-    try {
-      const savedFav = JSON.parse(localStorage.getItem('novik_fav_msgs') || '[]');
-      if (savedFav.length) {
-        db.messages = db.messages.filter(m => m.chatId !== 'fav').concat(savedFav);
-      }
-    } catch (e) {}
-  }
 
   function applyGlobalAppearance() {
     const shell = document.getElementById('app-shell');
@@ -1611,7 +1600,6 @@
   function launchMessenger() {
     db.chats = getSystemChats();
     db.messages = getSystemMessages();
-    loadLocalSystemMessages();
 
     document.getElementById('screen-auth').classList.remove('active');
     document.getElementById('screen-main').classList.add('active');
@@ -1628,7 +1616,7 @@
     document.getElementById('ui-profile-name').innerText = currentUser.name;
     document.getElementById('ui-profile-phone').innerText = currentUser.phone;
     const avBox = document.getElementById('ui-profile-avatar');
-    const savedPhoto = currentUser.photo || localStorage.getItem('novik_user_photo');
+    const savedPhoto = currentUser.photo || localStorage.getItem('novik_user_photo_' + currentUser.id);
     if (savedPhoto) {
       avBox.innerHTML = `<img src="${savedPhoto}" alt="avatar">`;
     } else {
@@ -1653,9 +1641,10 @@
       }
 
       if (data.status === 'ok') {
-        const localPhoto = currentUser.photo || localStorage.getItem('novik_user_photo') || '';
+        const localPhoto = currentUser.photo || localStorage.getItem('novik_user_photo_' + currentUser.id) || '';
         currentUser = data.user;
         if (!currentUser.photo && localPhoto) currentUser.photo = localPhoto;
+        if (currentUser.photo) localStorage.setItem('novik_user_photo_' + currentUser.id, currentUser.photo);
         localStorage.setItem('novik_session_user', JSON.stringify(currentUser));
         refreshProfileHeader();
 
@@ -1663,7 +1652,7 @@
           db.users = data.users;
         }
 
-        const prevMsgCount = db.messages.length;
+        const prevSignature = db.messages.map(m => m.id).join(',');
         const sysChats = getSystemChats();
         const novatorUnread = db.chats.find(c => c.id === 'official_novator')?.unread || 0;
         sysChats[1].unread = novatorUnread;
@@ -1671,12 +1660,17 @@
         const remoteChats = Array.isArray(data.chats) ? data.chats : [];
         db.chats = sysChats.concat(remoteChats);
 
-        const sysMsgs = db.messages.filter(m => m.chatId === 'fav' || m.id === 'm_novator_1');
-        const remoteMsgs = Array.isArray(data.messages) ? data.messages : [];
+        const favChatId = 'fav_' + currentUser.id;
+        const sysMsgs = getSystemMessages();
+        const remoteMsgs = Array.isArray(data.messages) ? data.messages.map(m => {
+          if (String(m.chatId) === favChatId) m.chatId = 'fav';
+          return m;
+        }) : [];
         db.messages = sysMsgs.concat(remoteMsgs);
 
         renderChatList();
-        if (currentChatId && db.messages.length !== prevMsgCount) {
+        const newSignature = db.messages.map(m => m.id).join(',');
+        if (currentChatId && newSignature !== prevSignature) {
           renderRoomMessages();
         }
         if (showToast) alert('Данные синхронизированы');
@@ -1691,7 +1685,6 @@
   function logoutUser() {
     if (syncIntervalId) clearInterval(syncIntervalId);
     localStorage.removeItem('novik_session_user');
-    localStorage.removeItem('novik_user_photo');
     currentUser = null;
     currentChatId = null;
     document.getElementById('screen-room').classList.remove('active');
@@ -1866,13 +1859,6 @@
     feed.scrollTop = feed.scrollHeight;
   }
 
-  function saveFavoritesLocal() {
-    const favList = db.messages.filter(m => m.chatId === 'fav');
-    try {
-      localStorage.setItem('novik_fav_msgs', JSON.stringify(favList));
-    } catch (e) {}
-  }
-
   async function handleSendMessage() {
     const input = document.getElementById('message-text-input');
     const text = input.value.trim();
@@ -1892,17 +1878,17 @@
     };
 
     db.messages.push(tempMsg);
-    if (currentChatId === 'fav') saveFavoritesLocal();
     renderRoomMessages();
     renderChatList();
 
-    if (hasValidApi() && currentChatId !== 'fav') {
+    if (hasValidApi()) {
+      const targetChatId = (currentChatId === 'fav') ? ('fav_' + currentUser.id) : currentChatId;
       try {
         await fetch(API_URL, {
           method: 'POST',
           body: JSON.stringify({
             action: 'sendMessage',
-            chatId: currentChatId,
+            chatId: targetChatId,
             senderId: currentUser.id,
             senderName: currentUser.name,
             text: text
@@ -1934,17 +1920,17 @@
       };
 
       db.messages.push(photoMsg);
-      if (currentChatId === 'fav') saveFavoritesLocal();
       renderRoomMessages();
       renderChatList();
 
-      if (hasValidApi() && currentChatId !== 'fav') {
+      if (hasValidApi()) {
+        const targetChatId = (currentChatId === 'fav') ? ('fav_' + currentUser.id) : currentChatId;
         try {
           await fetch(API_URL, {
             method: 'POST',
             body: JSON.stringify({
               action: 'sendMessage',
-              chatId: currentChatId,
+              chatId: targetChatId,
               senderId: currentUser.id,
               senderName: currentUser.name,
               text: caption,
@@ -1988,7 +1974,7 @@
 
     compressImage(file, 320, async (dataUrl) => {
       currentUser.photo = dataUrl;
-      localStorage.setItem('novik_user_photo', dataUrl);
+      localStorage.setItem('novik_user_photo_' + currentUser.id, dataUrl);
       localStorage.setItem('novik_session_user', JSON.stringify(currentUser));
       refreshProfileHeader();
 
@@ -2005,7 +1991,7 @@
           const data = await res.json();
           if (data.status === 'ok' && data.photo) {
             currentUser.photo = data.photo;
-            localStorage.setItem('novik_user_photo', data.photo);
+            localStorage.setItem('novik_user_photo_' + currentUser.id, data.photo);
             localStorage.setItem('novik_session_user', JSON.stringify(currentUser));
           }
         } catch (e) {}
@@ -2026,7 +2012,8 @@
   function closeWallpaperModal() {
     document.getElementById('modal-wallpaper').classList.remove('open');
   }
-   function selectSkin(skinClass, skinLabel, isDark) {
+
+  function selectSkin(skinClass, skinLabel, isDark) {
     appSkin = skinClass;
     appSkinName = skinLabel;
     appSkinDark = isDark;
@@ -2110,16 +2097,26 @@
     document.getElementById('btn-phone-continue').classList.toggle('ready', digits.length >= 6);
   }
 
-  function submitPhoneLookup() {
+  async function submitPhoneLookup() {
     const raw = document.getElementById('phone-lookup-input').value;
     const digits = raw.replace(/\D/g, '');
     if (digits.length < 6) return;
 
     const err = document.getElementById('phone-lookup-err');
+    const btn = document.getElementById('btn-phone-continue');
+    btn.innerText = 'Поиск в базе...';
+
+    // Принудительно обновляем список пользователей из таблицы перед поиском
+    await syncDatabase(false);
+    btn.innerText = 'Продолжить';
+
     const found = db.users.find(u => {
       if (!u.phone) return false;
-      const uDigits = u.phone.replace(/\D/g, '');
-      return uDigits.endsWith(digits) || uDigits.includes(digits);
+      let uDigits = String(u.phone).replace(/\D/g, '');
+      if (uDigits.length === 11 && (uDigits[0] === '7' || uDigits[0] === '8')) {
+        uDigits = uDigits.slice(1);
+      }
+      return uDigits === digits || uDigits.endsWith(digits) || uDigits.includes(digits);
     });
 
     if (found) {
