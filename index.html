@@ -279,7 +279,9 @@
     cursor: pointer;
     margin-top: 6px;
     box-shadow: 0 8px 20px rgba(91, 92, 230, 0.35);
+    transition: transform 0.18s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
+  .btn-gradient:active { transform: scale(0.96); }
   .btn-gradient:disabled { opacity: 0.6; cursor: not-allowed; }
   .auth-status-msg {
     margin-top: 12px;
@@ -324,7 +326,9 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1), background-color 0.2s;
   }
+  .circle-icon-btn:active { transform: scale(0.86); }
   .search-container { padding: 0 16px 10px; }
   .search-bar {
     background: var(--bg-input);
@@ -362,7 +366,9 @@
     color: var(--text-secondary);
     white-space: nowrap;
     cursor: pointer;
+    transition: color 0.2s, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
+  .tab-chip:active { transform: scale(0.92); }
   .tab-chip.active {
     color: var(--text-primary);
     font-weight: 600;
@@ -389,9 +395,12 @@
     padding: 10px 16px;
     gap: 12px;
     cursor: pointer;
-    transition: background 0.15s;
+    transition: background 0.15s, transform 0.15s ease;
   }
-  .chat-row:active { background: var(--bg-hover); }
+  .chat-row:active {
+    background: var(--bg-hover);
+    transform: scale(0.985);
+  }
   .avatar-circle {
     width: 54px;
     height: 54px;
@@ -471,6 +480,7 @@
     border-radius: 12px;
     flex-shrink: 0;
     transition: background 0.25s;
+    animation: badgePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .unread-pill.muted {
     background: var(--badge-muted);
@@ -504,9 +514,25 @@
     font-weight: 500;
     cursor: pointer;
     position: relative;
-    transition: color 0.2s;
+    transition: color 0.25s ease, transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
-  .tabbar-btn.active { color: var(--accent-primary); }
+  .tabbar-btn svg {
+    transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  .tabbar-btn:active { transform: scale(0.86); }
+  .tabbar-btn.active {
+    color: var(--accent-primary);
+    font-weight: 600;
+  }
+  .tabbar-btn.active svg {
+    transform: translateY(-2px) scale(1.15);
+    animation: tabIconBounce 0.45s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes tabIconBounce {
+    0% { transform: scale(0.82) translateY(0); }
+    50% { transform: scale(1.24) translateY(-4px); }
+    100% { transform: scale(1.15) translateY(-2px); }
+  }
   .tabbar-badge {
     position: absolute;
     top: -3px;
@@ -518,6 +544,12 @@
     padding: 1px 6px;
     border-radius: 10px;
     line-height: 1.2;
+    animation: badgePop 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes badgePop {
+    0% { transform: scale(0); }
+    80% { transform: scale(1.18); }
+    100% { transform: scale(1); }
   }
   .room-screen {
     background: var(--room-bg);
@@ -543,7 +575,9 @@
     align-items: center;
     justify-content: center;
     cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
+  .room-circle-back:active { transform: scale(0.86); }
   .dark-wallpaper .room-circle-back { background: #23252B; color: #FFFFFF; }
 
   .peer-capsule-border {
@@ -553,7 +587,9 @@
     box-shadow: 0 4px 16px rgba(91, 92, 230, 0.25);
     cursor: pointer;
     max-width: 66%;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
+  .peer-capsule-border:active { transform: scale(0.95); }
   .peer-capsule {
     background: #FFFFFF;
     border-radius: 26px;
@@ -613,7 +649,9 @@
     overflow: hidden;
     cursor: pointer;
     flex-shrink: 0;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
+  .room-peer-avatar:active { transform: scale(0.88); }
   .room-peer-avatar img { width: 100%; height: 100%; object-fit: cover; }
 
   .messages-area {
@@ -644,6 +682,11 @@
     line-height: 1.38;
     word-wrap: break-word;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    animation: bubblePopIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  @keyframes bubblePopIn {
+    from { opacity: 0; transform: translateY(8px) scale(0.95); }
+    to { opacity: 1; transform: translateY(0) scale(1); }
   }
   .bubble-in {
     align-self: flex-start;
@@ -704,7 +747,6 @@
     color: var(--accent-primary);
     margin-bottom: 3px;
   }
-
   .bubble-time {
     font-size: 11px;
     opacity: 0.7;
@@ -731,7 +773,9 @@
     cursor: pointer;
     flex-shrink: 0;
     box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
+  .attach-btn:active { transform: scale(0.86); }
   .dark-wallpaper .attach-btn { background: #23252B; color: #D1D5DB; }
   .composer-border {
     flex: 1;
@@ -769,7 +813,9 @@
     cursor: pointer;
     flex-shrink: 0;
     box-shadow: 0 4px 14px rgba(82, 130, 245, 0.35);
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
+  .send-btn:active { transform: scale(0.86); }
 
   .sub-topbar {
     padding: calc(10px + var(--safe-top)) 16px 10px;
@@ -794,7 +840,9 @@
     font-size: 16px;
     font-weight: 500;
     cursor: pointer;
+    transition: transform 0.15s ease;
   }
+  .menu-action-item:active { transform: scale(0.97); }
   .menu-action-item svg {
     width: 22px;
     height: 22px;
@@ -948,7 +996,9 @@
     position: relative;
     margin-bottom: 10px;
     cursor: pointer;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
   }
+  .profile-avatar-wrap:active { transform: scale(0.92); }
   .profile-big-avatar {
     width: 90px;
     height: 90px;
@@ -996,6 +1046,7 @@
     font-size: 15px;
     font-weight: 500;
     cursor: pointer;
+    transition: background 0.15s;
   }
   .settings-cell:last-child { border-bottom: none; }
   .settings-cell:active { background: var(--bg-hover); }
@@ -1172,7 +1223,7 @@
       <div class="tabs-strip">
         <div class="tab-chip active" onclick="selectChatFilter('all', this)">Все</div>
         <div class="tab-chip" onclick="selectChatFilter('sferum', this)">Сферум <span class="tab-counter" id="badge-filter-groups">0</span></div>
-        <div class="tab-chip" onclick="selectChatFilter('new', this)">Новые <span class="tab-counter" id="badge-filter-new">1</span></div>
+        <div class="tab-chip" onclick="selectChatFilter('new', this)">Новые <span class="tab-counter" id="badge-filter-new">0</span></div>
         <div class="tab-chip" onclick="selectChatFilter('channel', this)">Каналы <span class="tab-counter" id="badge-filter-channels">1</span></div>
       </div>
       <div class="list-scroll" id="chat-list-container"></div>
@@ -1339,7 +1390,7 @@
         <span>Звонки</span>
       </div>
       <div class="tabbar-btn active" onclick="switchMainTab('chats', this)">
-        <span class="tabbar-badge" id="nav-unread-count">1</span>
+        <span class="tabbar-badge" id="nav-unread-count" style="display:none">0</span>
         <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor">
           <path d="M20 2H4c-1.1 0-2 .9-2 2v18l4-4h14c1.1 0 2-.9 2-2V4c0-1.1-.9-2-2-2z"/>
         </svg>
@@ -1516,7 +1567,6 @@
       </button>
     </div>
   </div>
-
   <!-- МОДАЛЬНОЕ ОКНО СОЗДАНИЯ ГРУППЫ / КАНАЛА -->
   <div class="modal-overlay" id="modal-create">
     <div class="modal-card">
@@ -1581,10 +1631,78 @@
   let appSkinName = localStorage.getItem('novik_app_skin_name') || 'Пастель';
   let appSkinDark = localStorage.getItem('novik_app_skin_dark') === 'true';
 
+  function formatShortTime(raw) {
+    if (!raw) return '';
+    const str = String(raw).trim();
+    if (/^\d{1,2}:\d{2}$/.test(str)) {
+      return str.length === 4 ? ('0' + str) : str;
+    }
+    if (str.includes('T') && str.includes('Z')) {
+      const d = new Date(str);
+      if (!isNaN(d.getTime())) {
+        return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2);
+      }
+    }
+    const timeMatch = str.match(/(\d{1,2}):(\d{2})/);
+    if (timeMatch) {
+      return ('0' + timeMatch[1]).slice(-2) + ':' + timeMatch[2];
+    }
+    return str;
+  }
+
+  function getReadMap() {
+    if (!currentUser) return {};
+    try {
+      return JSON.parse(localStorage.getItem('novik_read_map_' + currentUser.id) || '{}');
+    } catch (e) {
+      return {};
+    }
+  }
+
+  function markChatAsRead(chatId) {
+    if (!currentUser || !chatId) return;
+    const msgs = db.messages.filter(m => String(m.chatId) === String(chatId));
+    const lastId = msgs.length > 0 ? String(msgs[msgs.length - 1].id) : 'empty';
+    const map = getReadMap();
+    map[String(chatId)] = lastId;
+    localStorage.setItem('novik_read_map_' + currentUser.id, JSON.stringify(map));
+
+    const chat = db.chats.find(c => String(c.id) === String(chatId));
+    if (chat) chat.unread = 0;
+  }
+
+  function recalcUnreadCounts() {
+    const readMap = getReadMap();
+    db.chats.forEach(chat => {
+      if (String(chat.id) === 'fav' || String(chat.id) === String(currentChatId)) {
+        chat.unread = 0;
+        return;
+      }
+      const msgs = db.messages.filter(m => String(m.chatId) === String(chat.id));
+      if (msgs.length === 0) {
+        chat.unread = 0;
+        return;
+      }
+      const lastReadId = readMap[String(chat.id)];
+      if (!lastReadId) {
+        const foreignMsgs = msgs.filter(m => !currentUser || String(m.senderId) !== String(currentUser.id));
+        chat.unread = foreignMsgs.length;
+        return;
+      }
+      const lastReadIdx = msgs.findIndex(m => String(m.id) === String(lastReadId));
+      if (lastReadIdx === -1) {
+        chat.unread = 0;
+      } else {
+        const newerMsgs = msgs.slice(lastReadIdx + 1).filter(m => !currentUser || String(m.senderId) !== String(currentUser.id));
+        chat.unread = newerMsgs.length;
+      }
+    });
+  }
+
   function getSystemChats() {
     return [
       { id: 'fav', title: 'Избранное', type: 'fav', avatar: '', photo: '', unread: 0, verified: false },
-      { id: 'official_novator', title: 'НОВАТОР', type: 'channel', avatar: '', photo: '', unread: 1, verified: true }
+      { id: 'official_novator', title: 'НОВАТОР', type: 'channel', avatar: '', photo: '', unread: 0, verified: true }
     ];
   }
 
@@ -1594,7 +1712,6 @@
       { id: 'm_novator_1', chatId: 'official_novator', senderId: 'official', senderName: 'НОВАТОР', text: 'Добро пожаловать в официальный новостной канал НОВАТОР! Здесь публикуются главные новости и обновления мессенджера.', time: '15:20' }
     ];
   }
-
   let db = {
     users: [],
     chats: getSystemChats(),
@@ -1617,6 +1734,7 @@
       }
     }
   });
+
   function applyGlobalAppearance() {
     const shell = document.getElementById('app-shell');
     shell.className = 'app-shell ' + appSkin + (appTheme === 'light' ? ' theme-light' : '');
@@ -1690,6 +1808,7 @@
   function launchMessenger() {
     db.chats = getSystemChats();
     db.messages = getSystemMessages();
+    recalcUnreadCounts();
 
     document.getElementById('screen-auth').classList.remove('active');
     document.getElementById('screen-main').classList.add('active');
@@ -1744,9 +1863,6 @@
 
         const prevSignature = db.messages.map(m => m.id).join(',');
         const sysChats = getSystemChats();
-        const novatorUnread = db.chats.find(c => c.id === 'official_novator')?.unread || 0;
-        sysChats[1].unread = novatorUnread;
-
         const remoteChats = Array.isArray(data.chats) ? data.chats : [];
         db.chats = sysChats.concat(remoteChats);
 
@@ -1754,9 +1870,15 @@
         const sysMsgs = getSystemMessages();
         const remoteMsgs = Array.isArray(data.messages) ? data.messages.map(m => {
           if (String(m.chatId) === favChatId) m.chatId = 'fav';
+          m.time = formatShortTime(m.time);
           return m;
         }) : [];
         db.messages = sysMsgs.concat(remoteMsgs);
+
+        recalcUnreadCounts();
+        if (currentChatId) {
+          markChatAsRead(currentChatId);
+        }
 
         renderChatList();
         updateRoomHeaderStatus();
@@ -1891,7 +2013,7 @@
       } else if (chat.id === 'fav') {
         snippet = 'Личные заметки и файлы';
       }
-      const timeText = last ? last.time : '15:20';
+      const timeText = last ? formatShortTime(last.time) : '15:20';
 
       const row = document.createElement('div');
       row.className = 'chat-row';
@@ -1988,7 +2110,7 @@
     const chat = db.chats.find(c => String(c.id) === String(chatId));
     if (!chat) return;
 
-    chat.unread = 0;
+    markChatAsRead(chatId);
     renderChatList();
 
     const isOfficial = (chat.verified || chat.id === 'official_novator');
@@ -2089,12 +2211,13 @@
         }
       }
       const textHtml = m.text ? `<div>${escapeHtml(m.text)}</div>` : '';
+      const shortTime = formatShortTime(m.time);
 
       bubble.innerHTML = `
         ${!isMine ? `<div class="bubble-author">${escapeHtml(m.senderName || 'НОВАТОР')}</div>` : ''}
         ${mediaHtml}
         ${textHtml}
-        <div class="bubble-time">${escapeHtml(m.time || '')}</div>
+        <div class="bubble-time">${escapeHtml(shortTime)}</div>
       `;
       feed.appendChild(bubble);
     });
@@ -2122,6 +2245,7 @@
     };
 
     db.messages.push(tempMsg);
+    markChatAsRead(currentChatId);
     renderRoomMessages();
     renderChatList();
 
@@ -2187,6 +2311,7 @@
     };
 
     db.messages.push(mediaMsg);
+    markChatAsRead(currentChatId);
     renderRoomMessages();
     renderChatList();
 
@@ -2741,6 +2866,7 @@
     };
 
     db.chats.splice(2, 0, newChat);
+    markChatAsRead(newChat.id);
     renderChatList();
     closeCreateDialog();
     hideScreen('screen-select-members');
