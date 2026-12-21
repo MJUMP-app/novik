@@ -411,6 +411,16 @@
   .avatar-circle img { width: 100%; height: 100%; object-fit: cover; }
   .avatar-fav { background: var(--fav-bg); transition: background 0.25s; }
   .avatar-novik-official { background: var(--grad-logo); }
+  .online-dot {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: #2ECC71;
+    border: 2px solid var(--bg-main);
+  }
   .chat-body { flex: 1; min-width: 0; }
   .chat-head-line {
     display: flex;
@@ -582,6 +592,13 @@
     background: #2ECC71;
     display: inline-block;
   }
+  .status-dot-gray {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #8E929B;
+    display: inline-block;
+  }
   .room-peer-avatar {
     width: 40px;
     height: 40px;
@@ -657,6 +674,29 @@
     display: block;
     margin-bottom: 6px;
     background: #000000;
+  }
+  .file-attach-card {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: rgba(0, 0, 0, 0.08);
+    padding: 10px 12px;
+    border-radius: 12px;
+    margin-bottom: 6px;
+    text-decoration: none;
+    color: inherit;
+  }
+  .bubble-out .file-attach-card { background: rgba(255, 255, 255, 0.16); }
+  .file-attach-icon {
+    width: 36px;
+    height: 36px;
+    border-radius: 10px;
+    background: var(--accent-primary);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
   }
   .bubble-author {
     font-size: 11px;
@@ -847,7 +887,6 @@
     border-right: 1px solid var(--border-color);
     flex-shrink: 0;
   }
-
   .ru-flag-mini {
     width: 22px;
     height: 15px;
@@ -1047,9 +1086,9 @@
 <body>
 <div class="app-shell skin-pastel" id="app-shell">
 
-  <!-- Скрытые загрузчики файлов (профиль, фото/видео в чат, фото канала) -->
+  <!-- Скрытые загрузчики файлов (профиль, любые файлы/фото/видео в чат, фото канала) -->
   <input type="file" id="avatar-file-input" accept="image/*" style="display:none" onchange="handleAvatarUpload(event)">
-  <input type="file" id="chat-photo-input" accept="image/*,video/*" style="display:none" onchange="handleChatMediaUpload(event)">
+  <input type="file" id="chat-photo-input" accept="*/*" style="display:none" onchange="handleChatMediaUpload(event)">
   <input type="file" id="chat-avatar-file-input" accept="image/*" style="display:none" onchange="handleChatAvatarUpload(event)">
 
   <!-- ЭКРАН 1: АВТОРИЗАЦИЯ И РЕГИСТРАЦИЯ -->
@@ -1446,10 +1485,10 @@
         </svg>
       </button>
 
-      <div class="peer-capsule-border" onclick="handleRoomHeaderClick()" title="Нажмите для управления каналом">
+      <div class="peer-capsule-border" onclick="handleRoomHeaderClick()" title="Нажмите для управления">
         <div class="peer-capsule">
           <div class="peer-capsule-title" id="room-peer-name">НОВАТОР</div>
-          <div class="peer-capsule-sub"><span class="status-dot-green"></span> <span id="room-peer-status">официальный канал</span></div>
+          <div class="peer-capsule-sub"><span class="status-dot-green" id="room-status-dot"></span> <span id="room-peer-status">официальный канал</span></div>
         </div>
       </div>
 
@@ -1459,14 +1498,14 @@
     <div class="messages-area" id="room-messages-feed"></div>
 
     <div class="composer-bar" id="room-composer-bar">
-      <button class="attach-btn" onclick="document.getElementById('chat-photo-input').click()" title="Прикрепить фото или видео">
+      <button class="attach-btn" onclick="document.getElementById('chat-photo-input').click()" title="Прикрепить фото, видео или файл">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
           <path d="M21.44 11.05l-9.19 9.19a6 6 0 0 1-8.49-8.49l9.19-9.19a4 4 0 0 1 5.66 5.66l-9.2 9.19a2 2 0 0 1-2.83-2.83l8.49-8.48"></path>
         </svg>
       </button>
       <div class="composer-border">
         <div class="composer-inner">
-          <input type="text" id="message-text-input" placeholder="Сообщение..." onkeypress="if(event.key==='Enter') handleSendMessage()">
+          <input type="text" id="message-text-input" placeholder="Сообщение..." oninput="notifyTyping()" onkeypress="if(event.key==='Enter') handleSendMessage()">
         </div>
       </div>
       <button class="send-btn" onclick="handleSendMessage()">
@@ -1477,6 +1516,7 @@
       </button>
     </div>
   </div>
+
   <!-- МОДАЛЬНОЕ ОКНО СОЗДАНИЯ ГРУППЫ / КАНАЛА -->
   <div class="modal-overlay" id="modal-create">
     <div class="modal-card">
@@ -1534,6 +1574,7 @@
   let pendingChatType = 'group';
   let syncIntervalId = null;
   let isSyncing = false;
+  let lastTypingSentAt = 0;
 
   let appTheme = localStorage.getItem('novik_app_theme') || 'dark';
   let appSkin = localStorage.getItem('novik_app_skin') || 'skin-pastel';
@@ -1549,7 +1590,7 @@
 
   function getSystemMessages() {
     return [
-      { id: 'm_fav_1', chatId: 'fav', senderId: 'self', senderName: 'Избранное', text: 'Здесь можно хранить личные заметки, ссылки и фотографии.', time: '15:17' },
+      { id: 'm_fav_1', chatId: 'fav', senderId: 'self', senderName: 'Избранное', text: 'Здесь можно хранить личные заметки, ссылки, фотографии и документы.', time: '15:17' },
       { id: 'm_novator_1', chatId: 'official_novator', senderId: 'official', senderName: 'НОВАТОР', text: 'Добро пожаловать в официальный новостной канал НОВАТОР! Здесь публикуются главные новости и обновления мессенджера.', time: '15:20' }
     ];
   }
@@ -1718,6 +1759,7 @@
         db.messages = sysMsgs.concat(remoteMsgs);
 
         renderChatList();
+        updateRoomHeaderStatus();
         const newSignature = db.messages.map(m => m.id).join(',');
         if (currentChatId && newSignature !== prevSignature) {
           renderRoomMessages();
@@ -1733,8 +1775,20 @@
       isSyncing = false;
     }
   }
+  window.addEventListener('beforeunload', () => {
+    if (currentUser && hasValidApi()) {
+      navigator.sendBeacon(API_URL, JSON.stringify({ action: 'offline', userId: currentUser.id }));
+    }
+  });
+
   function logoutUser() {
     if (syncIntervalId) clearInterval(syncIntervalId);
+    if (currentUser && hasValidApi()) {
+      fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'offline', userId: currentUser.id })
+      }).catch(() => {});
+    }
     localStorage.removeItem('novik_session_user');
     currentUser = null;
     currentChatId = null;
@@ -1819,19 +1873,23 @@
     visibleChats.forEach(chat => {
       const displayTitle = getChatDisplayTitle(chat);
       const displayPhoto = getChatDisplayPhoto(chat);
+      const peer = getDirectPeer(chat);
       const msgs = db.messages.filter(m => String(m.chatId) === String(chat.id));
       const last = msgs[msgs.length - 1];
       let snippet = 'Сообщений пока нет';
-      if (last) {
+      if (peer && String(peer.typingChatId) === String(chat.id)) {
+        snippet = 'печатает...';
+      } else if (last) {
         if (last.image) {
           const isVid = last.mediaType === 'video' || String(last.image).includes('/preview');
-          const prefix = isVid ? 'Видео: ' : 'Фото: ';
-          snippet = last.text ? prefix + last.text : (isVid ? 'Видеозапись' : 'Фотография');
+          const isFile = last.mediaType === 'file';
+          const prefix = isVid ? 'Видео: ' : (isFile ? 'Файл: ' : 'Фото: ');
+          snippet = last.text ? prefix + last.text : (isVid ? 'Видеозапись' : (isFile ? (last.fileName || 'Документ') : 'Фотография'));
         } else {
           snippet = last.text;
         }
       } else if (chat.id === 'fav') {
-        snippet = 'Личные заметки и фотографии';
+        snippet = 'Личные заметки и файлы';
       }
       const timeText = last ? last.time : '15:20';
 
@@ -1839,6 +1897,7 @@
       row.className = 'chat-row';
       row.onclick = () => openChatRoom(chat.id);
 
+      const onlineDotHtml = (peer && peer.isOnline) ? `<span class="online-dot"></span>` : '';
       let avatarMarkup = '';
       if (chat.id === 'fav') {
         avatarMarkup = `<div class="avatar-circle avatar-fav">
@@ -1852,9 +1911,9 @@
           </svg>
         </div>`;
       } else if (displayPhoto) {
-        avatarMarkup = `<div class="avatar-circle" style="background:${chat.avatar || '#5B5CE6'}"><img src="${escapeHtml(displayPhoto)}" alt="avatar"></div>`;
+        avatarMarkup = `<div class="avatar-circle" style="background:${chat.avatar || '#5B5CE6'}"><img src="${escapeHtml(displayPhoto)}" alt="avatar">${onlineDotHtml}</div>`;
       } else {
-        avatarMarkup = `<div class="avatar-circle" style="background:${chat.avatar || '#5B5CE6'}">${escapeHtml(displayTitle.charAt(0).toUpperCase())}</div>`;
+        avatarMarkup = `<div class="avatar-circle" style="background:${chat.avatar || '#5B5CE6'}">${escapeHtml(displayTitle.charAt(0).toUpperCase())}${onlineDotHtml}</div>`;
       }
 
       const isOfficial = (chat.verified || chat.id === 'official_novator');
@@ -1871,7 +1930,7 @@
             <div class="chat-time">${chat.id === 'fav' ? '✓ ' : ''}${escapeHtml(timeText)}</div>
           </div>
           <div class="chat-sub-line">
-            <div class="chat-snippet">${escapeHtml(snippet)}</div>
+            <div class="chat-snippet" style="${peer && String(peer.typingChatId) === String(chat.id) ? 'color:var(--accent-primary); font-weight:600;' : ''}">${escapeHtml(snippet)}</div>
             ${unreadMarkup}
           </div>
         </div>
@@ -1879,6 +1938,51 @@
       container.appendChild(row);
     });
   }
+  function updateRoomHeaderStatus() {
+    if (!currentChatId) return;
+    const chat = db.chats.find(c => String(c.id) === String(currentChatId));
+    if (!chat) return;
+    const isOfficial = (chat.verified || chat.id === 'official_novator');
+    const statusEl = document.getElementById('room-peer-status');
+    const dotEl = document.getElementById('room-status-dot');
+
+    if (chat.id === 'fav') {
+      statusEl.innerText = 'облачное хранилище';
+      dotEl.className = 'status-dot-green';
+      return;
+    }
+    if (isOfficial) {
+      statusEl.innerText = 'официальный канал';
+      dotEl.className = 'status-dot-green';
+      return;
+    }
+    if (chat.type === 'channel') {
+      statusEl.innerText = 'канал • нажмите для настроек';
+      dotEl.className = 'status-dot-green';
+      return;
+    }
+    if (chat.type === 'group') {
+      const typingUser = db.users.find(u => String(u.id) !== String(currentUser.id) && String(u.typingChatId) === String(chat.id));
+      statusEl.innerText = typingUser ? `${typingUser.name} печатает...` : 'группа • нажмите для настроек';
+      dotEl.className = 'status-dot-green';
+      return;
+    }
+
+    const peer = getDirectPeer(chat);
+    if (peer) {
+      if (String(peer.typingChatId) === String(chat.id)) {
+        statusEl.innerText = 'печатает...';
+        dotEl.className = 'status-dot-green';
+      } else {
+        statusEl.innerText = peer.isOnline ? 'в сети' : (peer.status || 'был(-а) недавно');
+        dotEl.className = peer.isOnline ? 'status-dot-green' : 'status-dot-gray';
+      }
+    } else {
+      statusEl.innerText = 'был(-а) недавно';
+      dotEl.className = 'status-dot-gray';
+    }
+  }
+
   function openChatRoom(chatId) {
     currentChatId = chatId;
     const chat = db.chats.find(c => String(c.id) === String(chatId));
@@ -1893,8 +1997,7 @@
 
     document.getElementById('room-peer-name').innerHTML =
       `<span>${escapeHtml(displayTitle)}</span>${isOfficial ? VERIFIED_BADGE_HTML : ''}`;
-    document.getElementById('room-peer-status').innerText =
-      chat.id === 'fav' ? 'облачное хранилище' : (isOfficial ? 'официальный канал' : (chat.type === 'channel' ? 'канал • нажмите для настроек' : (chat.type === 'group' ? 'группа • нажмите для настроек' : 'в сети')));
+    updateRoomHeaderStatus();
 
     const avatarEl = document.getElementById('room-peer-avatar');
     if (chat.id === 'fav') {
@@ -1922,10 +2025,27 @@
   }
 
   function closeChatRoom() {
+    if (currentUser && hasValidApi()) {
+      fetch(API_URL, {
+        method: 'POST',
+        body: JSON.stringify({ action: 'typing', userId: currentUser.id, chatId: '' })
+      }).catch(() => {});
+    }
     currentChatId = null;
     document.getElementById('screen-room').classList.remove('active');
   }
 
+  function notifyTyping() {
+    if (!currentChatId || !currentUser || !hasValidApi()) return;
+    if (currentChatId === 'fav' || currentChatId === 'official_novator') return;
+    const now = Date.now();
+    if (now - lastTypingSentAt < 2500) return;
+    lastTypingSentAt = now;
+    fetch(API_URL, {
+      method: 'POST',
+      body: JSON.stringify({ action: 'typing', userId: currentUser.id, chatId: currentChatId })
+    }).catch(() => {});
+  }
   function renderRoomMessages() {
     const feed = document.getElementById('room-messages-feed');
     feed.innerHTML = `<div class="day-badge">Сегодня</div>`;
@@ -1938,15 +2058,34 @@
 
       let mediaHtml = '';
       if (m.image) {
-        const isVid = m.mediaType === 'video' || String(m.image).startsWith('data:video') || String(m.image).includes('/preview');
+        const imgStr = String(m.image);
+        const isVid = m.mediaType === 'video' || imgStr.startsWith('data:video') || imgStr.includes('/preview');
+        const isFile = m.mediaType === 'file';
+
         if (isVid) {
-          if (String(m.image).startsWith('data:video')) {
-            mediaHtml = `<video src="${m.image}" class="bubble-img" controls playsinline></video>`;
+          if (imgStr.startsWith('data:video')) {
+            mediaHtml = `<video src="${imgStr}" class="bubble-img" controls playsinline></video>`;
           } else {
-            mediaHtml = `<iframe src="${escapeHtml(m.image)}" class="bubble-video-frame" allow="autoplay; fullscreen" allowfullscreen></iframe>`;
+            mediaHtml = `
+              <iframe src="${escapeHtml(imgStr)}" class="bubble-video-frame" allow="autoplay; fullscreen" allowfullscreen></iframe>
+              <a href="${escapeHtml(imgStr)}" target="_blank" style="display:inline-block; font-size:12px; color:inherit; text-decoration:underline; margin-bottom:6px; opacity:0.85;">Открыть видео в плеере ↗</a>
+            `;
           }
+        } else if (isFile) {
+          const fName = m.fileName || 'Прикреплённый файл';
+          mediaHtml = `
+            <a href="${escapeHtml(imgStr)}" target="_blank" download="${escapeHtml(fName)}" class="file-attach-card">
+              <div class="file-attach-icon">
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+              </div>
+              <div style="min-width:0; flex:1;">
+                <div style="font-size:14px; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(fName)}</div>
+                <div style="font-size:11px; opacity:0.75;">Нажмите, чтобы открыть или скачать</div>
+              </div>
+            </a>
+          `;
         } else {
-          mediaHtml = `<img src="${escapeHtml(m.image)}" class="bubble-img" alt="media">`;
+          mediaHtml = `<img src="${escapeHtml(imgStr)}" class="bubble-img" alt="media">`;
         }
       }
       const textHtml = m.text ? `<div>${escapeHtml(m.text)}</div>` : '';
@@ -1969,6 +2108,7 @@
     if (!text || !currentChatId || !currentUser) return;
 
     input.value = '';
+    lastTypingSentAt = 0;
     const now = new Date();
     const timeStr = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
 
@@ -2007,25 +2147,27 @@
     if (!file || !currentChatId) return;
     event.target.value = '';
 
+    const isImage = file.type && file.type.startsWith('image/');
     const isVideo = file.type && file.type.startsWith('video/');
-    if (isVideo) {
+
+    if (isImage) {
+      compressImage(file, 540, async (dataUrl) => {
+        await sendMediaPayload(dataUrl, 'image', file.name);
+      });
+    } else {
       if (file.size > 25 * 1024 * 1024) {
-        alert('Максимальный размер видео — 25 МБ.');
+        alert('Максимальный размер файла или видео — 25 МБ.');
         return;
       }
       const reader = new FileReader();
       reader.onload = async (e) => {
-        await sendMediaPayload(e.target.result, 'video');
+        await sendMediaPayload(e.target.result, isVideo ? 'video' : 'file', file.name);
       };
       reader.readAsDataURL(file);
-    } else {
-      compressImage(file, 720, async (dataUrl) => {
-        await sendMediaPayload(dataUrl, 'image');
-      });
     }
   }
 
-  async function sendMediaPayload(dataUrl, mediaType) {
+  async function sendMediaPayload(dataUrl, mediaType, fileName) {
     const now = new Date();
     const timeStr = ('0' + now.getHours()).slice(-2) + ':' + ('0' + now.getMinutes()).slice(-2);
     const caption = document.getElementById('message-text-input').value.trim();
@@ -2040,6 +2182,7 @@
       text: caption,
       image: dataUrl,
       mediaType: mediaType,
+      fileName: fileName || '',
       time: timeStr
     };
 
@@ -2059,7 +2202,8 @@
             senderName: senderDisplay,
             text: caption,
             image: dataUrl,
-            mediaType: mediaType
+            mediaType: mediaType,
+            fileName: fileName || ''
           })
         });
         const data = await res.json();
@@ -2070,7 +2214,6 @@
       } catch (e) {}
     }
   }
-
   function compressImage(file, maxSize, callback) {
     const reader = new FileReader();
     reader.onload = (e) => {
@@ -2079,18 +2222,19 @@
         const canvas = document.createElement('canvas');
         let w = img.width;
         let h = img.height;
-        if (w > h && w > maxSize) {
-          h = Math.round((h * maxSize) / w);
-          w = maxSize;
-        } else if (h >= w && h > maxSize) {
-          w = Math.round((w * maxSize) / h);
-          h = maxSize;
+        const limit = Math.min(maxSize, 540);
+        if (w > h && w > limit) {
+          h = Math.round((h * limit) / w);
+          w = limit;
+        } else if (h >= w && h > limit) {
+          w = Math.round((w * limit) / h);
+          h = limit;
         }
         canvas.width = w;
         canvas.height = h;
         const ctx = canvas.getContext('2d');
         ctx.drawImage(img, 0, 0, w, h);
-        callback(canvas.toDataURL('image/jpeg', 0.8));
+        callback(canvas.toDataURL('image/jpeg', 0.65));
       };
       img.src = e.target.result;
     };
@@ -2192,7 +2336,6 @@
     titleInput.disabled = !isOwner;
 
     const membersSec = document.getElementById('chat-info-members-section');
-    const membersList = document.getElementById('chat-info-members-list');
     const saveBtn = document.getElementById('btn-save-chat-info');
 
     if (isOfficial) {
@@ -2461,7 +2604,7 @@
         <div class="avatar-circle" style="width:46px; height:46px; font-size:16px; background:${person.avatar || '#5B5CE6'}">${avHtml}</div>
         <div>
           <div style="font-size:16px; font-weight:600;">${escapeHtml(person.name)}</div>
-          <div style="font-size:13px; color:var(--text-secondary);">${escapeHtml(person.phone || 'в сети')}</div>
+          <div style="font-size:13px; color:var(--text-secondary);">${escapeHtml(person.status || person.phone || 'в сети')}</div>
         </div>
       `;
       container.appendChild(row);
